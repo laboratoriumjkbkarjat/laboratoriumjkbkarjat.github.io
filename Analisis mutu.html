@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Lab JATI KENCANA (Ultimate)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#1a202c',
+                        darkcard: '#2d3748',
+                        darkinput: '#4a5568',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .stat-card { transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); }
+        .edit-mode { border: 2px solid #f97316 !important; background-color: #fff7ed !important; }
+        
+        /* Custom Scrollbar untuk Tabel */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        
+        /* Dark Mode Specifics */
+        .dark .edit-mode { background-color: #431407 !important; border-color: #f97316 !important; }
+        .dark ::-webkit-scrollbar-track { background: #2d3748; }
+        .dark ::-webkit-scrollbar-thumb { background: #4a5568; }
+    </style>
+</head>
+<body class="p-4 md:p-6 text-gray-800 bg-gray-50 dark:bg-gray-900 dark:text-gray-100">
+
+    <div class="max-w-7xl mx-auto mb-6 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <img src="Logo-JKB-150x150.jpeg" alt="Logo JKB" class="w-16 h-16 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 object-cover">
+            <div>
+                <h1 class="text-3xl font-extrabold text-blue-900 dark:text-blue-400 tracking-tight">Jati Kencana Beton</h1>
+                <p class="text-gray-500 dark:text-gray-400 font-medium text-sm">Sistem Analisa Mutu & Monitoring Proyek</p>
+            </div>
+        </div>
+        
+        <button onclick="toggleDarkMode()" class="p-3 rounded-full bg-white dark:bg-gray-800 shadow hover:shadow-md transition text-gray-600 dark:text-yellow-400 border border-gray-200 dark:border-gray-700">
+            <i class="fas fa-moon dark:hidden"></i>
+            <i class="fas fa-sun hidden dark:inline"></i>
+        </button>
+    </div>
+
+    <div class="max-w-7xl mx-auto bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-blue-100 dark:border-gray-700 mb-6">
+        <div class="flex flex-col md:flex-row gap-4 items-end">
+            <div class="flex-1 w-full">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Periode Tanggal</label>
+                <div class="flex gap-2">
+                    <input type="date" id="filterStartDate" oninput="applyAdvancedFilter()" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:text-white">
+                    <span class="self-center text-gray-400 font-bold">-</span>
+                    <input type="date" id="filterEndDate" oninput="applyAdvancedFilter()" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:text-white">
+                </div>
+            </div>
+
+            <div class="w-full md:w-48">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Atau Pilih Bulan</label>
+                <select id="monthFilter" onchange="resetDateRange(); applyAdvancedFilter()" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded text-sm font-semibold text-gray-700 dark:text-white outline-none cursor-pointer dark:bg-gray-700">
+                </select>
+            </div>
+
+            <div class="w-full md:w-64">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Filter Nama Proyek</label>
+                <select id="filterProjectName" onchange="applyAdvancedFilter()" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded text-sm outline-none cursor-pointer dark:bg-gray-700 dark:text-white">
+                    <option value="">-- Semua Proyek --</option>
+                </select>
+            </div>
+
+            <div class="w-full md:w-48">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Filter Teknisi</label>
+                <select id="filterTechName" onchange="applyAdvancedFilter()" class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded text-sm outline-none cursor-pointer dark:bg-gray-700 dark:text-white">
+                    <option value="">-- Semua Teknisi --</option>
+                    <option value="Ardhi">Ardhi</option><option value="Dani">Dani</option><option value="Rizal">Rizal</option>
+                    <option value="Syarif">Syarif</option><option value="Pujiyanto">Pujiyanto</option><option value="Nadi">Nadi</option>
+                    <option value="Ari Wiyono">Ari Wiyono</option><option value="Chanif">Chanif</option><option value="Yusup">Yusup</option>
+                </select>
+            </div>
+
+            <div class="pb-0.5">
+                <button onclick="resetAllFilters()" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-sm font-bold transition" title="Reset Semua Filter">
+                    <i class="fas fa-undo"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border-l-4 border-gray-500 dark:border-gray-400 stat-card">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Total Proyek</p>
+                    <h3 class="text-3xl font-bold text-gray-700 dark:text-white mt-1" id="dashTotal">0</h3>
+                </div>
+                <div class="p-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-gray-500 dark:text-gray-300"><i class="fas fa-folder-open"></i></div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border-l-4 border-green-500 stat-card">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-green-600 dark:text-green-400 uppercase">Masuk (Pass)</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 class="text-3xl font-bold text-green-700 dark:text-green-400" id="dashPassCount">0</h3>
+                        <span class="text-sm font-semibold text-green-500 bg-green-50 dark:bg-green-900 dark:text-green-200 px-2 py-0.5 rounded-full" id="dashPassPct">0%</span>
+                    </div>
+                </div>
+                <div class="p-2 bg-green-100 dark:bg-green-900 rounded-lg text-green-600 dark:text-green-400"><i class="fas fa-check-circle"></i></div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border-l-4 border-red-500 stat-card">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-red-600 dark:text-red-400 uppercase">Tidak Masuk (Fail)</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <h3 class="text-3xl font-bold text-red-700 dark:text-red-400" id="dashFailCount">0</h3>
+                        <span class="text-sm font-semibold text-red-500 bg-red-50 dark:bg-red-900 dark:text-red-200 px-2 py-0.5 rounded-full" id="dashFailPct">0%</span>
+                    </div>
+                </div>
+                <div class="p-2 bg-red-100 dark:bg-red-900 rounded-lg text-red-600 dark:text-red-400"><i class="fas fa-times-circle"></i></div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border-l-4 border-blue-500 stat-card">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase">Rata-rata Pencapaian</p>
+                    <h3 class="text-3xl font-bold text-blue-700 dark:text-blue-400 mt-1" id="dashAchieve">0%</h3>
+                </div>
+                <div class="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg text-blue-600 dark:text-blue-400"><i class="fas fa-chart-line"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
+        <div class="p-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-700 flex justify-between items-center">
+            <h2 class="font-bold text-gray-700 dark:text-white flex items-center gap-2">
+                <i class="fas fa-users-cog text-blue-600 dark:text-blue-400"></i> Rapor Kinerja Teknisi
+            </h2>
+        </div>
+        <div class="p-4 overflow-x-auto">
+            <table class="w-full text-sm text-left dark:text-gray-300">
+                <thead class="text-xs text-gray-500 dark:text-gray-400 uppercase bg-gray-100 dark:bg-gray-900 rounded">
+                    <tr>
+                        <th class="px-4 py-2">Nama Teknisi</th>
+                        <th class="px-4 py-2 text-center">Total Proyek</th>
+                        <th class="px-4 py-2 text-center text-green-600 dark:text-green-400">Masuk (OK)</th>
+                        <th class="px-4 py-2 text-center text-red-600 dark:text-red-400">Gagal (NO)</th>
+                        <th class="px-4 py-2 w-1/3">Statistik (%)</th>
+                        <th class="px-4 py-2 text-center">Detail</th>
+                    </tr>
+                </thead>
+                <tbody id="techStatsBody" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="techModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex justify-center items-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col">
+            <div class="p-4 border-b dark:border-gray-700 flex justify-between items-center">
+                <h3 class="text-lg font-bold dark:text-white">Detail Riwayat: <span id="modalTechName" class="text-blue-600 dark:text-blue-400"></span></h3>
+                <button onclick="closeTechModal()" class="text-gray-500 hover:text-red-500 text-xl font-bold">&times;</button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1">
+                <table class="w-full text-sm text-left dark:text-gray-300">
+                    <thead class="text-xs uppercase bg-gray-100 dark:bg-gray-900 sticky top-0">
+                        <tr>
+                            <th class="p-2">Tanggal</th>
+                            <th class="p-2">Proyek</th>
+                            <th class="p-2 text-center">Mutu</th>
+                            <th class="p-2 text-center">kN</th>
+                            <th class="p-2 text-center">Hasil</th>
+                            <th class="p-2 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalTechBody" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody>
+                </table>
+            </div>
+            <div class="p-4 border-t dark:border-gray-700 text-right">
+                <button onclick="closeTechModal()" class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="formContainer" class="max-w-7xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm mb-8 border border-gray-100 dark:border-gray-700 transition-all duration-300">
+        <h2 class="text-lg font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2 justify-between">
+            <span class="flex items-center gap-2"><span class="bg-blue-600 w-1 h-6 rounded-full block"></span> <span id="formTitle">Input Data Uji</span></span>
+            <button id="cancelEditBtn" onclick="cancelEdit()" class="hidden text-xs text-red-500 font-bold hover:underline">Batal Edit</button>
+        </h2>
+        
+        <form id="dataForm" class="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
+            <div class="col-span-1">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">1. Tanggal Cor</label>
+                <input type="date" id="tglCor" class="w-full p-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm font-semibold dark:text-white" required>
+            </div>
+            <div class="col-span-1 md:col-span-2">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">2. Nama Proyek</label>
+                <input list="listProyek" type="text" id="namaProyek" oninput="autoFillAddress()" placeholder="Pilih / Ketik Proyek" class="w-full p-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm dark:text-white" required>
+                <datalist id="listProyek"></datalist>
+            </div>
+            <div class="col-span-1 md:col-span-3">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">3. Alamat Proyek</label>
+                <input type="text" id="alamatProyek" placeholder="Lokasi Lengkap" class="w-full p-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm dark:text-white">
+            </div>
+            <div class="col-span-1 md:col-span-2">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">4. Mutu</label>
+                <input type="text" id="mutuBeton" placeholder="K300 1x1 / fc25" class="w-full p-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded uppercase focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold dark:text-white" required oninput="this.value = this.value.toUpperCase()">
+            </div>
+            <div class="col-span-1 md:col-span-2 relative">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">5. Teknisi (Kode)</label>
+                <input list="listTeknisi" type="text" id="namaTeknisi" placeholder="Ketik Kode (ex: AR)" class="w-full p-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm font-semibold text-blue-900 dark:text-blue-300" required oninput="detectTechnicianCode(this)">
+                <datalist id="listTeknisi">
+                    <option value="Ardhi"><option value="Dani"><option value="Rizal"><option value="Syarif">
+                    <option value="Pujiyanto"><option value="Nadi"><option value="Ari Wiyono"><option value="Chanif"><option value="Yusup">
+                </datalist>
+            </div>
+            <div class="col-span-1 md:col-span-2">
+                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">6. Beban (kN)</label>
+                <input type="number" step="0.01" id="bebanKn" placeholder="0.00" class="w-full p-2.5 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold dark:text-white" required>
+            </div>
+            <div class="col-span-1 md:col-span-6 flex justify-end mt-2">
+                <button type="submit" id="btnSubmit" class="w-full md:w-auto px-8 bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded shadow-lg font-bold text-sm transition transform active:scale-95">
+                    <i class="fas fa-plus mr-1"></i> Tambah Data
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="max-w-7xl mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-700">
+            <h2 class="font-bold text-gray-700 dark:text-white">Data Laporan</h2>
+            <div class="flex gap-2">
+                <button onclick="deleteFilteredData()" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900 px-3 py-1.5 rounded text-xs font-bold transition">
+                    <i class="fas fa-trash"></i> Hapus Data Tampil
+                </button>
+                <button onclick="exportToExcel()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded text-xs font-bold shadow transition">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </button>
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left dark:text-gray-300">
+                <thead class="text-xs text-gray-500 dark:text-gray-400 uppercase bg-gray-100 dark:bg-gray-900 border-b dark:border-gray-700">
+                    <tr>
+                        <th class="px-4 py-3 whitespace-nowrap">Tanggal</th>
+                        <th class="px-4 py-3">Nama Proyek</th>
+                        <th class="px-4 py-3">Alamat</th>
+                        <th class="px-4 py-3 text-center">Mutu</th>
+                        <th class="px-4 py-3 text-center">Teknisi</th>
+                        <th class="px-4 py-3 text-center">kN</th>
+                        <th class="px-4 py-3 text-center bg-blue-50 dark:bg-blue-900">Hasil</th>
+                        <th class="px-4 py-3 text-center bg-blue-50 dark:bg-blue-900">% Capai</th>
+                        <th class="px-4 py-3 text-center">Status</th>
+                        <th class="px-4 py-3 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody>
+            </table>
+            <div id="emptyState" class="hidden p-8 text-center text-gray-400">
+                <i class="fas fa-search text-4xl mb-2 text-gray-300"></i>
+                <p>Data tidak ditemukan dengan filter ini.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DARK MODE LOGIC ---
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            if(html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+        // Load theme preference on start
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // --- 2. DATA MANAGEMENT ---
+        function loadAndMigrateData() {
+            let dataV3 = localStorage.getItem('analisaMutuDB_V3');
+            if (dataV3) return JSON.parse(dataV3);
+            let dataV2 = localStorage.getItem('analisaMutuDB_V2');
+            if (dataV2) {
+                let parsed = JSON.parse(dataV2);
+                parsed.forEach(item => { if (!item.teknisi) item.teknisi = "-"; });
+                localStorage.setItem('analisaMutuDB_V3', JSON.stringify(parsed));
+                return parsed;
+            }
+            return [];
+        }
+
+        let db = loadAndMigrateData();
+        let editModeIndex = -1;
+        const techCodes = { "AR": "Ardhi", "DN": "Dani", "RZ": "Rizal", "SF": "Syarif", "PJ": "Pujiyanto", "ND": "Nadi", "AW": "Ari Wiyono", "HN": "Chanif", "UC": "Yusup" };
+
+        // --- 3. FILTERING & UTILS ---
+        function resetDateRange() { document.getElementById('filterStartDate').value = ''; document.getElementById('filterEndDate').value = ''; }
+
+        function resetAllFilters() {
+            document.getElementById('filterStartDate').value = ''; document.getElementById('filterEndDate').value = '';
+            document.getElementById('filterProjectName').value = ''; document.getElementById('filterTechName').value = '';
+            const monthSelect = document.getElementById('monthFilter');
+            const defaultMonth = new Date().toISOString().substring(0, 7);
+            monthSelect.value = [...monthSelect.options].some(o => o.value === defaultMonth) ? defaultMonth : (monthSelect.options[0]?.value || "");
+            renderTable();
+        }
+
+        function updateProjectSuggestions() {
+            const dataList = document.getElementById('listProyek'); dataList.innerHTML = '';
+            const uniqueProjects = [...new Set(db.map(item => item.proyek))];
+            uniqueProjects.sort().forEach(p => { const opt = document.createElement('option'); opt.value = p; dataList.appendChild(opt); });
+            
+            const filterSelect = document.getElementById('filterProjectName');
+            const currentVal = filterSelect.value;
+            filterSelect.innerHTML = '<option value="">-- Semua Proyek --</option>';
+            uniqueProjects.sort().forEach(p => { const opt = document.createElement('option'); opt.value = p; opt.text = p; filterSelect.appendChild(opt); });
+            filterSelect.value = currentVal;
+        }
+
+        function getUniqueMonths() { return [...new Set(db.map(item => item.tgl.substring(0, 7)))].sort().reverse(); }
+
+        function updateMonthDropdown() {
+            const select = document.getElementById('monthFilter');
+            const savedSelection = select.value;
+            const defaultMonth = new Date().toISOString().substring(0, 7);
+            select.innerHTML = '';
+            const months = getUniqueMonths();
+            if (!months.includes(defaultMonth)) months.unshift(defaultMonth);
+            months.forEach(m => {
+                const opt = document.createElement('option'); opt.value = m;
+                opt.text = new Date(m+'-01').toLocaleString('id-ID', { month: 'long', year: 'numeric' }) + (m === defaultMonth ? " (Baru)" : "");
+                select.appendChild(opt);
+            });
+            select.value = savedSelection && months.includes(savedSelection) ? savedSelection : defaultMonth;
+        }
+
+        function detectTechnicianCode(input) {
+            const val = input.value.toUpperCase();
+            if (val.length === 2 && techCodes[val]) { input.value = techCodes[val]; input.classList.add('bg-blue-100'); setTimeout(() => input.classList.remove('bg-blue-100'), 300); }
+        }
+
+        function autoFillAddress() {
+            const val = document.getElementById('namaProyek').value;
+            const match = db.slice().reverse().find(r => r.proyek.toLowerCase() === val.toLowerCase());
+            if(match) document.getElementById('alamatProyek').value = match.alamat;
+        }
+
+        function calculate(mutuStr, kN) {
+            let cleanStr = mutuStr.toUpperCase();
+            let matchK = cleanStr.match(/K\s*(\d+)/);
+            let matchFC = cleanStr.match(/FC\s*(\d+)/);
+            let target = 0, type = '', result = 0;
+            if (matchFC) { type = 'FC'; target = parseFloat(matchFC[1]); result = (kN * 102) / 176.71 / 10.2; }
+            else if (matchK) { type = 'K'; target = parseFloat(matchK[1]); result = (kN * 102) / 176.71 / 0.83; }
+            else return null;
+            let pct = (result / target) * 100;
+            return { target, result, pct, status: pct >= 100 ? 'Masuk' : 'Tidak Masuk', unit: type === 'FC' ? 'MPa' : 'kg/cm²' };
+        }
+
+        // --- 4. RENDER & LOGIC ---
+        function applyAdvancedFilter() { renderTable(); }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody'); tbody.innerHTML = '';
+            const fStart = document.getElementById('filterStartDate').value;
+            const fEnd = document.getElementById('filterEndDate').value;
+            const fMonth = document.getElementById('monthFilter').value;
+            const fProj = document.getElementById('filterProjectName').value;
+            const fTech = document.getElementById('filterTechName').value;
+
+            const filteredData = db.filter(row => {
+                let passDate = true;
+                if (fStart || fEnd) {
+                    if (fStart && row.tgl < fStart) passDate = false;
+                    if (fEnd && row.tgl > fEnd) passDate = false;
+                } else if (fMonth) passDate = row.tgl.startsWith(fMonth);
+                let passProj = !fProj || row.proyek === fProj;
+                let passTech = !fTech || row.teknisi === fTech;
+                return passDate && passProj && passTech;
+            });
+
+            filteredData.sort((a, b) => new Date(b.tgl) - new Date(a.tgl));
+
+            if (filteredData.length === 0) { document.getElementById('emptyState').classList.remove('hidden'); updateDashboard(0,0,0,0); renderTechStats([]); return; }
+            document.getElementById('emptyState').classList.add('hidden');
+
+            let passCount=0, failCount=0, totalPct=0;
+            filteredData.forEach((row) => {
+                const idx = db.indexOf(row);
+                const isPass = row.status === 'Masuk';
+                const badge = isPass ? `<span class="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-2 py-1 rounded-md text-xs font-bold">Masuk</span>` : `<span class="bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 px-2 py-1 rounded-md text-xs font-bold">Tidak Masuk</span>`;
+                const pctColor = isPass ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+
+                tbody.innerHTML += `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition border-b dark:border-gray-700">
+                    <td class="px-4 py-3 font-mono">${row.tgl}</td>
+                    <td class="px-4 py-3 font-bold">${row.proyek}</td>
+                    <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">${row.alamat}</td>
+                    <td class="px-4 py-3 text-center font-bold">${row.mutu}</td>
+                    <td class="px-4 py-3 text-center text-blue-900 dark:text-blue-300 font-semibold">${row.teknisi || '-'}</td>
+                    <td class="px-4 py-3 text-center">${row.kN}</td>
+                    <td class="px-4 py-3 text-center font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-gray-800">${row.result.toFixed(2)}</td>
+                    <td class="px-4 py-3 text-center font-bold ${pctColor} bg-blue-50 dark:bg-gray-800">${row.pct.toFixed(1)}%</td>
+                    <td class="px-4 py-3 text-center">${badge}</td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                        <button onclick="editRow(${idx})" class="text-blue-500 hover:text-blue-700 mr-2"><i class="fas fa-pencil-alt"></i></button>
+                        <button onclick="deleteRow(${idx})" class="text-gray-400 hover:text-red-500"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                </tr>`;
+                if(isPass) passCount++; else failCount++;
+                totalPct += row.pct;
+            });
+            updateDashboard(filteredData.length, passCount, failCount, totalPct);
+            renderTechStats(filteredData); // Filtered Stats
+        }
+
+        function updateDashboard(total, pass, fail, totalPctSum) {
+            document.getElementById('dashTotal').innerText = total;
+            const passRate = total ? (pass/total)*100 : 0;
+            const failRate = total ? (fail/total)*100 : 0;
+            const avg = total ? totalPctSum/total : 0;
+            document.getElementById('dashPassCount').innerText = pass;
+            document.getElementById('dashPassPct').innerText = passRate.toFixed(1)+"%";
+            document.getElementById('dashFailCount').innerText = fail;
+            document.getElementById('dashFailPct').innerText = failRate.toFixed(1)+"%";
+            document.getElementById('dashAchieve').innerText = avg.toFixed(1)+"%";
+        }
+
+        // --- 5. TECH STATS WITH DETAIL POPUP ---
+        function renderTechStats(data) {
+            const body = document.getElementById('techStatsBody'); body.innerHTML = '';
+            if (data.length === 0) return;
+            let map = {};
+            data.forEach(r => {
+                let n = r.teknisi || 'Tanpa Nama';
+                if(!map[n]) map[n] = { total:0, pass:0, fail:0 };
+                map[n].total++; if(r.status==='Masuk') map[n].pass++; else map[n].fail++;
+            });
+            let sorted = Object.keys(map).map(k => ({name:k, ...map[k]})).sort((a,b)=>b.total - a.total);
+            
+            sorted.forEach(t => {
+                const rate = (t.pass/t.total)*100;
+                let color = rate<50 ? 'bg-red-500' : rate<80 ? 'bg-yellow-500' : 'bg-green-500';
+                body.innerHTML += `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    <td class="px-4 py-2 font-bold">${t.name}</td>
+                    <td class="px-4 py-2 text-center font-semibold">${t.total}</td>
+                    <td class="px-4 py-2 text-center text-green-600 dark:text-green-400 font-bold">${t.pass}</td>
+                    <td class="px-4 py-2 text-center text-red-600 dark:text-red-400 font-bold">${t.fail}</td>
+                    <td class="px-4 py-2 align-middle"><div class="flex items-center gap-2"><div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5"><div class="${color} h-2.5 rounded-full" style="width:${rate}%"></div></div><span class="text-xs font-bold">${rate.toFixed(0)}%</span></div></td>
+                    <td class="px-4 py-2 text-center"><button onclick="showTechDetail('${t.name}')" class="text-blue-500 hover:text-blue-700 underline text-xs font-bold">📜 Lihat Detail</button></td>
+                </tr>`;
+            });
+        }
+
+        // --- 6. MODAL LOGIC ---
+        function showTechDetail(name) {
+            const fStart = document.getElementById('filterStartDate').value;
+            const fEnd = document.getElementById('filterEndDate').value;
+            const fMonth = document.getElementById('monthFilter').value;
+
+            // Filter data only for this technician AND current date filters
+            const techData = db.filter(row => {
+                let isTech = (row.teknisi || 'Tanpa Nama') === name;
+                let passDate = true;
+                if (fStart || fEnd) {
+                    if (fStart && row.tgl < fStart) passDate = false;
+                    if (fEnd && row.tgl > fEnd) passDate = false;
+                } else if (fMonth) passDate = row.tgl.startsWith(fMonth);
+                return isTech && passDate;
+            }).sort((a, b) => new Date(b.tgl) - new Date(a.tgl));
+
+            document.getElementById('modalTechName').innerText = name;
+            const tbody = document.getElementById('modalTechBody'); tbody.innerHTML = '';
+
+            techData.forEach(r => {
+                const statusColor = r.status === 'Masuk' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+                tbody.innerHTML += `
+                <tr class="border-b dark:border-gray-700">
+                    <td class="p-2 font-mono text-xs">${r.tgl}</td>
+                    <td class="p-2 font-bold text-xs">${r.proyek}</td>
+                    <td class="p-2 text-center text-xs">${r.mutu}</td>
+                    <td class="p-2 text-center text-xs">${r.kN}</td>
+                    <td class="p-2 text-center text-xs font-bold">${r.result.toFixed(2)}</td>
+                    <td class="p-2 text-center text-xs font-bold ${statusColor}">${r.status}</td>
+                </tr>`;
+            });
+
+            document.getElementById('techModal').classList.remove('hidden');
+        }
+
+        function closeTechModal() { document.getElementById('techModal').classList.add('hidden'); }
+
+        // --- 7. CRUD & ACTIONS ---
+        function editRow(index) {
+            const item = db[index];
+            document.getElementById('tglCor').value = item.tgl; document.getElementById('namaTeknisi').value = item.teknisi;
+            document.getElementById('namaProyek').value = item.proyek; document.getElementById('mutuBeton').value = item.mutu;
+            document.getElementById('bebanKn').value = item.kN; document.getElementById('alamatProyek').value = item.alamat;
+            editModeIndex = index;
+            document.getElementById('formContainer').classList.add('edit-mode');
+            document.getElementById('btnSubmit').innerHTML = '<i class="fas fa-save"></i> Simpan Perubahan';
+            document.getElementById('btnSubmit').classList.replace('bg-blue-600', 'bg-orange-500');
+            document.getElementById('formTitle').innerText = "Edit Data Uji";
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            document.getElementById('formContainer').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            editModeIndex = -1;
+            document.getElementById('namaProyek').value = ''; document.getElementById('mutuBeton').value = ''; 
+            document.getElementById('bebanKn').value = ''; document.getElementById('alamatProyek').value = '';
+            document.getElementById('formContainer').classList.remove('edit-mode');
+            document.getElementById('btnSubmit').innerHTML = '<i class="fas fa-plus mr-1"></i> Tambah Data';
+            document.getElementById('btnSubmit').classList.replace('bg-orange-500', 'bg-blue-600');
+            document.getElementById('formTitle').innerText = "Input Data Uji";
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        document.getElementById('dataForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const mutu = document.getElementById('mutuBeton').value; const kN = parseFloat(document.getElementById('bebanKn').value);
+            const calc = calculate(mutu, kN);
+            if (!calc) { alert("Format Mutu Salah!"); return; }
+            const newData = {
+                id: editModeIndex > -1 ? db[editModeIndex].id : Date.now(),
+                tgl: document.getElementById('tglCor').value, teknisi: document.getElementById('namaTeknisi').value,
+                proyek: document.getElementById('namaProyek').value, alamat: document.getElementById('alamatProyek').value || '-',
+                mutu: mutu, kN: kN, target: calc.target, result: calc.result, pct: calc.pct, status: calc.status, unit: calc.unit
+            };
+            if (editModeIndex > -1) { db[editModeIndex] = newData; cancelEdit(); }
+            else { db.push(newData); document.getElementById('namaProyek').value = ''; document.getElementById('mutuBeton').value = ''; document.getElementById('bebanKn').value = ''; document.getElementById('alamatProyek').value = ''; }
+            localStorage.setItem('analisaMutuDB_V3', JSON.stringify(db));
+            updateProjectSuggestions(); updateMonthDropdown(); renderTable();
+        });
+
+        function deleteRow(index) {
+            if(confirm('Hapus data ini?')) { db.splice(index, 1); localStorage.setItem('analisaMutuDB_V3', JSON.stringify(db)); if (editModeIndex === index) cancelEdit(); updateProjectSuggestions(); renderTable(); }
+        }
+
+        function deleteFilteredData() {
+            if(confirm('Yakin hapus SEMUA data yang sedang ditampilkan?')) {
+                const fStart = document.getElementById('filterStartDate').value; const fEnd = document.getElementById('filterEndDate').value;
+                const fMonth = document.getElementById('monthFilter').value; const fProj = document.getElementById('filterProjectName').value;
+                const fTech = document.getElementById('filterTechName').value;
+                db = db.filter(row => {
+                    let passDate = true;
+                    if (fStart || fEnd) { if (fStart && row.tgl < fStart) passDate = false; if (fEnd && row.tgl > fEnd) passDate = false; }
+                    else if (fMonth) passDate = row.tgl.startsWith(fMonth);
+                    let passProj = !fProj || row.proyek === fProj; let passTech = !fTech || row.teknisi === fTech;
+                    return !(passDate && passProj && passTech); // Keep if NOT match
+                });
+                localStorage.setItem('analisaMutuDB_V3', JSON.stringify(db)); updateProjectSuggestions(); renderTable();
+            }
+        }
+
+        function exportToExcel() {
+            const rows = document.querySelectorAll('#tableBody tr'); if (rows.length === 0) { alert("Tidak ada data!"); return; }
+            const fStart = document.getElementById('filterStartDate').value; const fEnd = document.getElementById('filterEndDate').value;
+            const fMonth = document.getElementById('monthFilter').value; const fProj = document.getElementById('filterProjectName').value;
+            const fTech = document.getElementById('filterTechName').value;
+            const dataToExport = db.filter(row => {
+                let passDate = true;
+                if (fStart || fEnd) { if (fStart && row.tgl < fStart) passDate = false; if (fEnd && row.tgl > fEnd) passDate = false; }
+                else if (fMonth) passDate = row.tgl.startsWith(fMonth);
+                return passDate && (!fProj || row.proyek === fProj) && (!fTech || row.teknisi === fTech);
+            }).sort((a,b)=> new Date(b.tgl)-new Date(a.tgl));
+            
+            const clean = dataToExport.map(r => ({ "Tanggal": r.tgl, "Proyek": r.proyek, "Alamat": r.alamat, "Mutu": r.mutu, "Teknisi": r.teknisi, "kN": r.kN, "Target": r.target, "Hasil": parseFloat(r.result.toFixed(2)), "Persentase": parseFloat(r.pct.toFixed(2)), "Status": r.status }));
+            const ws = XLSX.utils.json_to_sheet(clean); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Laporan"); XLSX.writeFile(wb, "Laporan_Mutu.xlsx");
+        }
+
+        // Init
+        document.getElementById('tglCor').valueAsDate = new Date();
+        updateMonthDropdown(); updateProjectSuggestions(); renderTable();
+    </script>
+</body>
+</html>
